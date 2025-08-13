@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(ExpenseTrackerApp());
+
+class ExpenseTrackerApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Travel & Business Trip Expense Tracker',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: ExpenseHomePage(),
+    );
+  }
+}
+
+class Expense {
+  final String description;
+  final double amount;
+  final DateTime date;
+
+  Expense({required this.description, required this.amount, required this.date});
+}
+
+class ExpenseHomePage extends StatefulWidget {
+  @override
+  _ExpenseHomePageState createState() => _ExpenseHomePageState();
+}
+
+class _ExpenseHomePageState extends State<ExpenseHomePage> {
+  final List<Expense> _expenses = [];
+
+  final _descriptionController = TextEditingController();
+  final _amountController = TextEditingController();
+
+  void _addExpense() {
+    String description = _descriptionController.text.trim();
+    String amountText = _amountController.text.trim();
+
+    if (description.isEmpty || amountText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please enter description and amount')),
+      );
+      return;
+    }
+
+    double? amount = double.tryParse(amountText);
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please enter a valid amount')),
+      );
+      return;
+    }
+
+    setState(() {
+      _expenses.add(Expense(
+        description: description,
+        amount: amount,
+        date: DateTime.now(),
+      ));
+    });
+
+    _descriptionController.clear();
+    _amountController.clear();
+  }
+
+  void _deleteExpense(int index) {
+    setState(() {
+      _expenses.removeAt(index);
+    });
+  }
+
+  double get _totalExpenses {
+    return _expenses.fold(0.0, (sum, item) => sum + item.amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Travel & Business Trip Expenses'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _descriptionController,
+                  decoration: InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                SizedBox(height: 8),
+                TextField(
+                  controller: _amountController,
+                  decoration: InputDecoration(
+                    labelText: 'Amount',
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType:
+                      TextInputType.numberWithOptions(decimal: true),
+                ),
+                SizedBox(height: 8),
+                ElevatedButton.icon(
+                  onPressed: _addExpense,
+                  icon: Icon(Icons.add),
+                  label: Text('Add Expense'),
+                ),
+              ],
+            ),
+          ),
+          Divider(),
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Text(
+              'Total Expenses: \$${_totalExpenses.toStringAsFixed(2)}',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          Divider(),
+          Expanded(
+            child: _expenses.isEmpty
+                ? Center(child: Text('No expenses added yet'))
+                : ListView.builder(
+                    itemCount: _expenses.length,
+                    itemBuilder: (context, index) {
+                      final expense = _expenses[index];
+                      return ListTile(
+                        leading:
+                            Icon(Icons.monetization_on, color: Colors.green),
+                        title:
+                            Text(expense.description),
+                        subtitle:
+                            Text('${expense.date.toLocal().toString().split(' ')[0]}'),
+                        trailing:
+                            Row(mainAxisSize: MainAxisSize.min, children:[
+                          Text('\$${expense.amount.toStringAsFixed(2)}'),
+                          IconButton(
+                            icon:
+                                Icon(Icons.delete, color: Colors.red),
+                            onPressed: () => _deleteExpense(index),
+                          ),
+                        ]),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
